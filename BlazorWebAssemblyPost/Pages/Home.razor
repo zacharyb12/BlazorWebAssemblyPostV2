@@ -1,0 +1,36 @@
+﻿@page "/"
+
+<PageTitle>Home</PageTitle>
+
+<h3 class="mb-4">Fil d'actualité</h3>
+
+@if (isLoading)
+{
+    <div class="spinner-border text-primary"></div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-warning">@errorMessage</div>
+}
+else if (!posts.Any())
+{
+    <div class="alert alert-info">Aucun post à afficher.</div>
+}
+else
+{
+    <div class="row">
+        @foreach (var post in posts)
+        {
+            <div class="col-md-6 mb-3">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h5>@post.Title</h5>
+                        <p>@post.Content</p>
+                        <small class="text-muted">Publié le @post.CreatedAt.ToShortDateString()</small>
+                        <button @onclick="()=> NavigateToDetails(post.Id)">Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

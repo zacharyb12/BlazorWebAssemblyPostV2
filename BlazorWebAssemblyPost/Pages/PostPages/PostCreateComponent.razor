@@ -1,0 +1,16 @@
+﻿@page "/posts/create"
+
+<div class="card p-4 shadow">
+    <h4>Nouvel Article</h4>
+    <EditForm Model="@postModel" OnValidSubmit="HandleCreate">
+        <div class="mb-3">
+            <label>Titre</label>
+            <InputText @bind-Value="postModel.Title" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label>Contenu</label>
+            <InputTextArea @bind-Value="postModel.Content" class="form-control" rows="4" />
+        </div>
+        <button type="submit" class="btn btn-primary">Publier</button>
+    </EditForm>
+</div>

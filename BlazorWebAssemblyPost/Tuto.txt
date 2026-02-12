@@ -1,0 +1,152 @@
+﻿Etape 1 : Creation des modèles 
+ - UserRead
+ - UserCreate
+ - UserUpdate
+
+ - PostRead
+ - PostCreate
+ - PostUpdate
+
+ - LoginForm
+ - RegisterForm
+
+Etape 2 : Installation des packages
+ - Microsoft.AspNetCore.Components.Authorization
+ - Blazored.LocalStorage
+ - Microsoft.Extensions.Http
+ - System.IdentityModel.Tokens.Jwt
+
+Etape 3 : Creation des services
+ - UserService (GetProfile, Update)
+ - PostService (GetAll, GetById, GetByUserId, Create, Update, Delete)
+ - AuthService (Login, Register, Logout, GetUserIdFromToken, IsTokenValid)
+   * Ajouter event OnAuthStateChanged pour notifier les composants
+
+Etape 4 : Creation du JwtHandler
+ - JwtHandler : DelegatingHandler
+ - Injecter ILocalStorageService
+ - Methode SendAsync pour ajouter le token JWT dans les headers Authorization
+ - Verification de l'expiration du token
+ - Suppression automatique du token expire
+
+Etape 5 : Configuration du Program.cs
+ - AddBlazoredLocalStorage()
+ - Enregistrer JwtHandler comme Scoped
+ - Configurer HttpClient avec AddHttpClient("MyAPI")
+   * BaseAddress : URL de l'API
+   * AddHttpMessageHandler<JwtHandler>()
+ - Enregistrer les services (AuthService, PostService, UserService)
+ - AddAuthorizationCore()
+
+Etape 6 : Creation des pages d'authentification
+ A. LoginComponent (Pages/AuthPages/LoginComponent.razor + .razor.cs)
+   - Page route : /login
+   - EditForm avec LoginForm model
+   - Validation DataAnnotations
+   - Methode HandleLogin() : appeler AuthService.Login()
+   - Redirection vers /posts en cas de succes
+   - Gestion des erreurs avec message d'erreur
+
+ B. RegisterComponent (Pages/AuthPages/RegisterComponent.razor + .razor.cs)
+   - Page route : /register
+   - EditForm avec RegisterForm model
+   - Validation DataAnnotations
+   - Methode HandleRegister() : appeler AuthService.Register()
+   - Redirection vers / apres inscription (auto-login)
+   - Gestion des erreurs
+
+Etape 7 : Creation des pages de posts
+ A. Home (Pages/Home.razor + .razor.cs)
+   - Page route : /
+   - Afficher tous les posts (PostService.GetAll())
+   - Bouton Details pour chaque post
+   - Gestion du chargement et des erreurs
+
+ B. PostListComponent (Pages/PostPages/PostListComponent.razor + .razor.cs)
+   - Page route : /posts
+   - Afficher les posts de l'utilisateur connecte (PostService.GetByUserId())
+   - Recuperer userId depuis AuthService.GetUserIdFromToken()
+   - Bouton Edit pour chaque post
+   - Gestion du chargement et des erreurs
+
+ C. PostDetailsComponent (Pages/PostPages/PostDetailsComponent.razor + .razor.cs)
+   - Page route : /posts/details/{Id:guid}
+   - Parameter [Parameter] public Guid Id
+   - Afficher les details d'un post (PostService.GetById())
+   - Bouton Retour
+   - Gestion du chargement et des erreurs
+
+ D. PostCreateComponent (Pages/PostPages/PostCreateComponent.razor + .razor.cs)
+   - Page route : /posts/create
+   - EditForm avec PostCreate model
+   - Recuperer userId depuis AuthService.GetUserIdFromToken()
+   - Methode HandleCreate() : appeler PostService.Create()
+   - Redirection vers /posts apres creation
+
+ E. EditPostComponent (Pages/PostPages/EditPostComponent.razor + .razor.cs)
+   - Page route : /posts/edit/{Id:guid}
+   - Parameter [Parameter] public Guid Id
+   - Charger le post existant (PostService.GetById())
+   - EditForm avec PostUpdate model
+   - Methode HandleUpdate() : appeler PostService.Update()
+   - Methode DeletePost() : appeler PostService.Delete()
+   - Redirection vers /posts apres modification/suppression
+
+Etape 8 : Creation des pages utilisateur
+ A. ProfileComponent (Pages/UserPages/ProfileComponent.razor + .razor.cs)
+   - Page route : /profile
+   - Recuperer userId depuis AuthService.GetUserIdFromToken()
+   - Afficher le profil (UserService.GetProfile())
+   - Redirection vers /login si non authentifie
+   - Initialiser user = new() pour eviter NullReferenceException
+
+ B. EditProfile (Pages/UserPages/EditProfile.razor + .razor.cs)
+   - Page route : /profile/edit
+   - Recuperer userId depuis AuthService.GetUserIdFromToken()
+   - Charger le profil actuel (UserService.GetProfile())
+   - EditForm avec UserUpdate model
+   - Methode HandleUpdate() : appeler UserService.Update()
+   - Redirection vers /profile apres modification
+   - Initialiser updateModel = new() pour eviter NullReferenceException
+
+Etape 9 : Creation du Layout et Navigation
+ A. NavMenu (Layout/NavMenu.razor + .razor.cs)
+   - Implementer IDisposable
+   - Injecter AuthService
+   - Variable userId : Guid = Guid.Empty
+   - S'abonner a AuthService.OnAuthStateChanged dans OnInitializedAsync()
+   - Methode RefreshUserStatus() : recuperer userId et appeler StateHasChanged()
+   - Methode HandleAuthStateChanged() : appeler RefreshUserStatus()
+   - Afficher les liens selon l'etat d'authentification :
+     * Home (toujours visible)
+     * Posts (si userId != Guid.Empty)
+     * Login/Register (toujours visible)
+     * Profile/Logout (si userId != Guid.Empty)
+   - Se desabonner de l'event dans Dispose()
+   - Methode Logout() : appeler AuthService.Logout()
+
+Etape 10 : Points importants et bonnes pratiques
+ - Toujours utiliser HasValue pour les Guid? nullable (pas == null)
+ - Initialiser les listes et objets = new() pour eviter NullReferenceException
+ - Gerer les erreurs avec try/catch et afficher des messages a l'utilisateur
+ - Ajouter des spinners de chargement (isLoading)
+ - Trim('"') pour enlever les guillemets du token JWT renvoye par l'API
+ - Utiliser {Parameter:guid} en minuscule dans les routes Blazor
+ - Le nom du parametre de route doit correspondre exactement au [Parameter]
+ - NotifyStateChanged() apres Login/Register/Logout pour mettre a jour le NavMenu
+ - Eviter les dependances circulaires (JwtHandler ne doit pas injecter AuthService)
+ - Utiliser await correctement (ne jamais utiliser .Result dans du code async)
+
+Etape 11 : Tests et verification
+ - Compiler le projet (run_build)
+ - Tester le Register (creation de compte)
+ - Tester le Login (connexion)
+ - Verifier que le token est stocke dans LocalStorage (F12 → Application)
+ - Verifier que le NavMenu se met a jour apres Login/Logout
+ - Tester la creation/modification/suppression de posts
+ - Tester l'affichage du profil et la modification
+ - Verifier que les posts ne s'affichent que pour l'utilisateur connecte
+ - Tester la navigation entre les pages
+ - Verifier les messages d'erreur en cas de probleme
+
+

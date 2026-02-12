@@ -1,0 +1,15 @@
+﻿@page "/posts/edit/{Id:guid}"
+
+@if (editModel != null)
+{
+    <EditForm Model="@editModel" OnValidSubmit="HandleUpdate">
+
+        <InputText @bind-Value="editModel.Title" class="form-control" />
+
+        <InputTextArea @bind-Value="editModel.Content" class="form-control mt-2" />
+
+        <button type="submit" class="btn btn-outline-warning mt-2">Mettre à jour</button>
+        <button type="button" @onclick="() => DeletePost()" class="btn btn-outline-danger mt-2">Supprimer</button>
+
+    </EditForm>
+}

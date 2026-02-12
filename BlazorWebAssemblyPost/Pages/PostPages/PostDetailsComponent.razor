@@ -1,0 +1,16 @@
+﻿@page "/posts/details/{id:guid}"
+
+@if (isLoading)
+{
+    <div class="spinner-border text-primary"></div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else
+{
+    <h4>@post.Title</h4>
+    <p>@post.Content</p>
+    <p><small class="text-muted">Publié le @post.CreatedAt.ToShortDateString()</small></p>
+}
